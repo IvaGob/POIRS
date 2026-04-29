@@ -1,0 +1,10 @@
+com\poirs\model\Asset.class
+com\poirs\dto\OperationRequestDTO.class
+com\poirs\controller\PortfolioController.class
+com\poirs\exception\GlobalExceptionHandler.class
+com\poirs\model\OperationType.class
+com\poirs\model\Investor.class
+com\poirs\model\Operation.class
+com\poirs\service\PortfolioService.class
+com\poirs\PoirsApplication.class
+com\poirs\repository\InMemoryRepository.class

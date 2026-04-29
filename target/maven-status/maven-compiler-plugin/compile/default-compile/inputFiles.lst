@@ -1,0 +1,10 @@
+C:\Laba\POIRS\src\main\java\com\poirs\controller\PortfolioController.java
+C:\Laba\POIRS\src\main\java\com\poirs\dto\OperationRequestDTO.java
+C:\Laba\POIRS\src\main\java\com\poirs\exception\GlobalExceptionHandler.java
+C:\Laba\POIRS\src\main\java\com\poirs\model\Asset.java
+C:\Laba\POIRS\src\main\java\com\poirs\model\Investor.java
+C:\Laba\POIRS\src\main\java\com\poirs\model\Operation.java
+C:\Laba\POIRS\src\main\java\com\poirs\model\OperationType.java
+C:\Laba\POIRS\src\main\java\com\poirs\PoirsApplication.java
+C:\Laba\POIRS\src\main\java\com\poirs\repository\InMemoryRepository.java
+C:\Laba\POIRS\src\main\java\com\poirs\service\PortfolioService.java
