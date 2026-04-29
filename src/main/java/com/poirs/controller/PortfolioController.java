@@ -1,12 +1,25 @@
 package com.poirs.controller;
 
 import com.poirs.dto.OperationRequestDTO;
-import com.poirs.model.*;
+import com.poirs.model.Asset;
+import com.poirs.model.Investor;
+import com.poirs.model.Operation;
 import com.poirs.service.PortfolioService;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.HashMap;
 import java.util.List;
@@ -21,7 +34,6 @@ public class PortfolioController {
         this.portfolioService = portfolioService;
     }
 
-    // ========== Health Check ==========
     @GetMapping("/health")
     public ResponseEntity<Map<String, String>> health() {
         Map<String, String> response = new HashMap<>();
@@ -30,7 +42,6 @@ public class PortfolioController {
         return ResponseEntity.ok(response);
     }
 
-    // ========== Investor Endpoints ==========
     @GetMapping("/investors")
     public ResponseEntity<List<Investor>> getAllInvestors() {
         return ResponseEntity.ok(portfolioService.getAllInvestors());
@@ -47,10 +58,22 @@ public class PortfolioController {
         return new ResponseEntity<>(created, HttpStatus.CREATED);
     }
 
-    // ========== Asset Endpoints ==========
+    @PutMapping("/investors/{id}")
+    public ResponseEntity<Investor> updateInvestor(@PathVariable Long id, @Valid @RequestBody Investor investor) {
+        return ResponseEntity.ok(portfolioService.updateInvestor(id, investor));
+    }
+
     @GetMapping("/assets")
-    public ResponseEntity<List<Asset>> getAllAssets() {
-        return ResponseEntity.ok(portfolioService.getAllAssets());
+    public ResponseEntity<Page<Asset>> getAllAssets(
+            @ParameterObject Pageable pageable,
+            @RequestParam(required = false) String category) {
+        return ResponseEntity.ok(portfolioService.getAllAssets(pageable, category));
+    }
+
+    @PostMapping("/assets")
+    public ResponseEntity<Asset> createAsset(@Valid @RequestBody Asset asset) {
+        Asset created = portfolioService.createAsset(asset);
+        return new ResponseEntity<>(created, HttpStatus.CREATED);
     }
 
     @GetMapping("/assets/{id}")
@@ -58,7 +81,12 @@ public class PortfolioController {
         return ResponseEntity.ok(portfolioService.getAssetById(id));
     }
 
-    // ========== Operation Endpoints ==========
+    @DeleteMapping("/assets/{id}")
+    public ResponseEntity<Void> deleteAsset(@PathVariable Long id) {
+        portfolioService.deleteAsset(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/operations")
     public ResponseEntity<List<Operation>> getAllOperations() {
         return ResponseEntity.ok(portfolioService.getAllOperations());

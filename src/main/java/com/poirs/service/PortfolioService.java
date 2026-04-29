@@ -1,63 +1,123 @@
 package com.poirs.service;
 
 import com.poirs.dto.OperationRequestDTO;
-import com.poirs.model.*;
-import com.poirs.repository.InMemoryRepository;
+import com.poirs.model.Asset;
+import com.poirs.model.Investor;
+import com.poirs.model.Operation;
+import com.poirs.model.OperationType;
+import com.poirs.repository.AssetRepository;
+import com.poirs.repository.InvestorRepository;
+import com.poirs.repository.OperationRepository;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
 
 @Service
 public class PortfolioService {
-    private final InMemoryRepository repository;
+    private final InvestorRepository investorRepository;
+    private final AssetRepository assetRepository;
+    private final OperationRepository operationRepository;
 
-    public PortfolioService(InMemoryRepository repository) {
-        this.repository = repository;
-        // Ініціалізація при першому запуску
-        repository.initializeTestData();
+    public PortfolioService(
+            InvestorRepository investorRepository,
+            AssetRepository assetRepository,
+            OperationRepository operationRepository) {
+        this.investorRepository = investorRepository;
+        this.assetRepository = assetRepository;
+        this.operationRepository = operationRepository;
     }
 
-    // ========== Investor Operations ==========
     public List<Investor> getAllInvestors() {
-        return repository.findAllInvestors();
+        return investorRepository.findAll();
     }
 
     public Investor getInvestorById(Long id) {
-        return repository.findInvestorById(id)
-                .orElseThrow(() -> new NoSuchElementException("Інвестора з ID " + id + " не знайдено"));
+        return investorRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Investor with ID " + id + " was not found"));
     }
 
     public Investor createInvestor(Investor investor) {
-        investor.setPortfolio(new java.util.concurrent.ConcurrentHashMap<>());
-        return repository.saveInvestor(investor);
+        investor.setId(null);
+        if (investor.getPortfolio() == null) {
+            investor.setPortfolio(new HashMap<>());
+        }
+        return investorRepository.save(investor);
     }
 
-    // ========== Asset Operations ==========
-    public List<Asset> getAllAssets() {
-        return repository.findAllAssets();
+    @Transactional
+    public Investor updateInvestor(Long id, Investor update) {
+        Investor investor = getInvestorById(id);
+
+        if (update.getFullName() != null) {
+            investor.setFullName(update.getFullName());
+        }
+        if (update.getEmail() != null) {
+            investor.setEmail(update.getEmail());
+        }
+        if (update.getCashBalance() != null) {
+            investor.setCashBalance(update.getCashBalance());
+        }
+        if (update.getPortfolio() != null) {
+            investor.setPortfolio(new HashMap<>(update.getPortfolio()));
+        }
+
+        return investorRepository.save(investor);
+    }
+
+    public Page<Asset> getAllAssets(Pageable pageable, String category) {
+        if (StringUtils.hasText(category)) {
+            return assetRepository.findByCategoryIgnoreCase(category, pageable);
+        }
+        return assetRepository.findAll(pageable);
+    }
+
+    public Asset createAsset(Asset asset) {
+        asset.setId(null);
+        return assetRepository.save(asset);
     }
 
     public Asset getAssetById(Long id) {
-        return repository.findAssetById(id)
-                .orElseThrow(() -> new NoSuchElementException("Актив з ID " + id + " не знайдено"));
+        return assetRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Asset with ID " + id + " was not found"));
     }
 
-    // ========== Operation Operations ==========
+    @Transactional
+    public void deleteAsset(Long id) {
+        Asset asset = getAssetById(id);
+
+        boolean assetInPortfolio = investorRepository.findAll().stream()
+                .anyMatch(investor -> investor.getPortfolio() != null
+                        && investor.getPortfolio().containsKey(id)
+                        && investor.getPortfolio().get(id) > 0);
+        if (assetInPortfolio || operationRepository.existsByAsset_Id(id)) {
+            throw new IllegalArgumentException("Asset with ID " + id + " cannot be deleted because it is in use");
+        }
+
+        assetRepository.delete(asset);
+    }
+
     public List<Operation> getAllOperations() {
-        return repository.findAllOperations();
+        return operationRepository.findAll();
     }
 
     public Operation getOperationById(Long id) {
-        return repository.findOperationById(id)
-                .orElseThrow(() -> new NoSuchElementException("Операцію з ID " + id + " не знайдено"));
+        return operationRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Operation with ID " + id + " was not found"));
     }
 
     public List<Operation> getInvestorOperations(Long investorId) {
-        return repository.findOperationsByInvestor(investorId);
+        getInvestorById(investorId);
+        return operationRepository.findByInvestor_Id(investorId);
     }
 
-    // ========== Core Business Logic ==========
+    @Transactional
     public Operation executeOperation(OperationRequestDTO request) {
         Investor investor = getInvestorById(request.getInvestorId());
         Asset asset = getAssetById(request.getAssetId());
@@ -68,32 +128,32 @@ public class PortfolioService {
             executeBuy(investor, asset, request.getQuantity(), totalCost);
         } else if (request.getType() == OperationType.SELL) {
             executeSell(investor, asset, request.getQuantity(), totalCost);
+        } else {
+            throw new IllegalArgumentException("Unsupported operation type");
         }
 
-        // Зберігаємо операцію
-        Operation op = new Operation();
-        op.setInvestorId(investor.getId());
-        op.setAssetId(asset.getId());
-        op.setQuantity(request.getQuantity());
-        op.setPriceAtOperation(asset.getCurrentPrice());
-        op.setType(request.getType());
-        op.setTimestamp(LocalDateTime.now());
+        Operation operation = new Operation();
+        operation.setInvestor(investor);
+        operation.setAsset(asset);
+        operation.setQuantity(request.getQuantity());
+        operation.setPriceAtOperation(asset.getCurrentPrice());
+        operation.setType(request.getType());
+        operation.setTimestamp(LocalDateTime.now());
 
-        return repository.saveOperation(op);
+        return operationRepository.save(operation);
     }
 
     private void executeBuy(Investor investor, Asset asset, Double quantity, Double totalCost) {
         if (investor.getCashBalance() < totalCost) {
             throw new IllegalArgumentException(
-                    "Недостатньо коштів на балансі. Необхідно: " + totalCost
-                            + ", доступно: " + investor.getCashBalance());
+                    "Insufficient cash balance. Required: " + totalCost + ", available: " + investor.getCashBalance());
         }
 
         investor.setCashBalance(investor.getCashBalance() - totalCost);
         investor.getPortfolio().put(
                 asset.getId(),
                 investor.getPortfolio().getOrDefault(asset.getId(), 0.0) + quantity);
-        repository.saveInvestor(investor);
+        investorRepository.save(investor);
     }
 
     private void executeSell(Investor investor, Asset asset, Double quantity, Double totalCost) {
@@ -101,16 +161,16 @@ public class PortfolioService {
 
         if (currentHolding < quantity) {
             throw new IllegalArgumentException(
-                    "Недостатньо " + asset.getTicker() + " на балансі для продажу. "
-                            + "Необхідно: " + quantity + ", доступно: " + currentHolding);
+                    "Insufficient " + asset.getTicker() + " holdings to sell. Required: "
+                            + quantity + ", available: " + currentHolding);
         }
 
         investor.setCashBalance(investor.getCashBalance() + totalCost);
-        if (currentHolding - quantity == 0) {
+        if (Double.compare(currentHolding - quantity, 0.0) == 0) {
             investor.getPortfolio().remove(asset.getId());
         } else {
             investor.getPortfolio().put(asset.getId(), currentHolding - quantity);
         }
-        repository.saveInvestor(investor);
+        investorRepository.save(investor);
     }
 }

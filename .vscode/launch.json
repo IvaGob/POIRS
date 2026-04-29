@@ -1,0 +1,14 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot-PoirsApplication<poirs>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.poirs.PoirsApplication",
+            "projectName": "poirs",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        }
+    ]
+}
