@@ -1,15 +1,47 @@
 services:
-  postgres:
+  investor-postgres:
     image: postgres:17
-    container_name: investment-postgres
+    container_name: investor-postgres
     environment:
-      POSTGRES_DB: investment_db
+      POSTGRES_DB: investor_db
       POSTGRES_USER: investment_user
       POSTGRES_PASSWORD: investment_pass
+      TZ: UTC
+      PGTZ: UTC
     ports:
-      - "5433:5432"
+      - "5541:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - investor_postgres_data:/var/lib/postgresql/data
+
+  asset-postgres:
+    image: postgres:17
+    container_name: asset-postgres
+    environment:
+      POSTGRES_DB: asset_db
+      POSTGRES_USER: investment_user
+      POSTGRES_PASSWORD: investment_pass
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "5542:5432"
+    volumes:
+      - asset_postgres_data:/var/lib/postgresql/data
+
+  operation-postgres:
+    image: postgres:17
+    container_name: operation-postgres
+    environment:
+      POSTGRES_DB: operation_db
+      POSTGRES_USER: investment_user
+      POSTGRES_PASSWORD: investment_pass
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "5543:5432"
+    volumes:
+      - operation_postgres_data:/var/lib/postgresql/data
 
 volumes:
-  postgres_data:
+  investor_postgres_data:
+  asset_postgres_data:
+  operation_postgres_data:
