@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db-operations
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db-operations
+  template:
+    metadata:
+      labels:
+        app: db-operations
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: operations
+            - name: POSTGRES_USER
+              value: investment_user
+            - name: POSTGRES_PASSWORD
+              value: investment_pass
+            - name: TZ
+              value: UTC
+            - name: PGTZ
+              value: UTC
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - investment_user
+                - -d
+                - operations
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - name: db-operations-data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: db-operations-data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-operations
+spec:
+  type: ClusterIP
+  selector:
+    app: db-operations
+  ports:
+    - port: 5432
+      targetPort: 5432

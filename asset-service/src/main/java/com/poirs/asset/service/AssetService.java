@@ -4,6 +4,8 @@ import com.poirs.asset.model.Asset;
 import com.poirs.asset.repository.AssetRepository;
 import com.poirs.common.dto.AssetDTO;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ public class AssetService {
         return assets.map(this::toDto);
     }
 
+    @Cacheable(value = "assets", key = "#id")
     public AssetDTO getAssetById(Long id) {
         return toDto(findAsset(id));
     }
@@ -40,6 +43,7 @@ public class AssetService {
     }
 
     @Transactional
+    @CacheEvict(value = "assets", key = "#id")
     public AssetDTO updateAsset(Long id, AssetDTO update) {
         Asset asset = findAsset(id);
 
@@ -60,6 +64,7 @@ public class AssetService {
     }
 
     @Transactional
+    @CacheEvict(value = "assets", key = "#id")
     public void deleteAsset(Long id) {
         assetRepository.delete(findAsset(id));
     }

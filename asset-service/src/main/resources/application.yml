@@ -9,6 +9,12 @@ spring:
     driver-class-name: org.postgresql.Driver
     username: investment_user
     password: investment_pass
+  data:
+    redis:
+      host: redis
+      port: 6379
+  cache:
+    type: redis
   jpa:
     defer-datasource-initialization: true
     hibernate:
